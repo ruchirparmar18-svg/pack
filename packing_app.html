@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pack">
+<meta name="theme-color" content="#1D3557">
+<title>Packing App</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#f5f5f0;--card:#fff;--border:#e0e0d8;--text:#1a1a1a;--muted:#888;
+    --carry:#1D3557;--bag1:#2d6a4f;--bag2:#b5600d;
+    --carry-light:#e6eef5;--bag1-light:#e6f2ec;--bag2-light:#fdf0e4;
+    --packed-bg:#f0faf4;--packed-text:#aaa;
+    --green:#1D9E75;--amber:#e07b00;--red:#c0392b;
+    --radius:14px;--radius-sm:10px;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px}
+  .screen{display:none} .screen.active{display:block}
+
+  /* HOME */
+  .home-header{background:var(--carry);padding:52px 20px 24px;color:#fff}
+  .home-header h1{font-size:22px;font-weight:600;letter-spacing:-0.3px}
+  .home-header p{font-size:13px;opacity:0.7;margin-top:4px}
+  .home-body{padding:16px}
+  .overall-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:16px}
+  .overall-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px}
+  .overall-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+  .stat{text-align:center}
+  .stat-num{font-size:24px;font-weight:600}
+  .stat-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+  .overall-bar{height:8px;background:#e8e8e8;border-radius:4px;overflow:hidden}
+  .overall-fill{height:100%;background:var(--green);border-radius:4px;transition:width 0.4s}
+
+  .bag-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:12px;cursor:pointer;active:scale(0.98)}
+  .bag-card:active{opacity:0.85}
+  .bag-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .bag-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .bag-icon.carry{background:var(--carry-light)}
+  .bag-icon.bag1{background:var(--bag1-light)}
+  .bag-icon.bag2{background:var(--bag2-light)}
+  .bag-info{flex:1;min-width:0}
+  .bag-name{font-size:16px;font-weight:600}
+  .bag-name.carry{color:var(--carry)}
+  .bag-name.bag1{color:var(--bag1)}
+  .bag-name.bag2{color:var(--bag2)}
+  .bag-meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .bag-chevron{color:var(--muted);font-size:18px}
+  .bag-progress-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .bag-progress-label{font-size:12px;color:var(--muted)}
+  .bag-progress-count{font-size:12px;font-weight:600}
+  .bag-bar{height:6px;background:#e8e8e8;border-radius:3px;overflow:hidden;margin-bottom:8px}
+  .bag-bar-fill{height:100%;border-radius:3px;transition:width 0.4s}
+  .bag-bar-fill.carry{background:var(--carry)}
+  .bag-bar-fill.bag1{background:var(--bag1)}
+  .bag-bar-fill.bag2{background:var(--bag2)}
+  .weight-row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+  .weight-ok{color:var(--green);font-weight:600}
+  .weight-warn{color:var(--amber);font-weight:600}
+
+  /* DETAIL */
+  .detail-header{padding:52px 20px 16px;color:#fff}
+  .detail-header.carry{background:var(--carry)}
+  .detail-header.bag1{background:var(--bag1)}
+  .detail-header.bag2{background:var(--bag2)}
+  .back-btn{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:#fff;opacity:0.85;margin-bottom:10px;cursor:pointer;background:none;border:none;padding:0}
+  .detail-header h2{font-size:20px;font-weight:600}
+  .detail-header p{font-size:12px;opacity:0.75;margin-top:3px}
+  .detail-progress{height:5px;background:rgba(255,255,255,0.25);margin-top:14px;border-radius:3px;overflow:hidden}
+  .detail-progress-fill{height:100%;background:#fff;border-radius:3px;transition:width 0.4s}
+
+  .filter-bar{display:flex;gap:8px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+  .filter-btn{flex:1;padding:7px 4px;border-radius:20px;border:1px solid var(--border);background:transparent;font-size:13px;color:var(--muted);cursor:pointer;font-family:inherit}
+  .filter-btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+
+  .detail-body{padding:12px 16px}
+  .cat-section{margin-bottom:16px}
+  .cat-header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--radius-sm);cursor:pointer;margin-bottom:4px}
+  .cat-name{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+  .cat-count{font-size:12px;color:var(--muted)}
+  .cat-items{display:flex;flex-direction:column;gap:2px}
+
+  .item-row{display:flex;align-items:center;gap:12px;padding:12px;background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);cursor:pointer;transition:background 0.15s}
+  .item-row.packed{background:var(--packed-bg);border-color:#d4edda}
+  .item-row:active{opacity:0.7}
+  .item-text{flex:1;min-width:0}
+  .item-name{font-size:14px;line-height:1.3}
+  .item-row.packed .item-name{color:var(--packed-text);text-decoration:line-through;text-decoration-color:#aaa}
+  .item-weight{font-size:11px;color:var(--muted);margin-top:2px}
+  .item-row.packed .item-weight{color:#c8e6c9}
+  .check-btn{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;background:transparent}
+  .check-btn.checked{background:var(--green);border-color:var(--green)}
+  .check-icon{width:14px;height:14px;opacity:0}
+  .check-btn.checked .check-icon{opacity:1}
+
+  .empty-state{text-align:center;padding:40px 20px;color:var(--muted);font-size:14px}
+
+  /* Weight bar in detail */
+  .weight-detail-card{background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);padding:12px 14px;margin-bottom:12px}
+  .weight-detail-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .weight-detail-label{font-size:12px;color:var(--muted)}
+  .weight-detail-val{font-size:13px;font-weight:600}
+  .weight-detail-bar{height:8px;background:#e8e8e8;border-radius:4px;overflow:hidden}
+  .weight-detail-fill{height:100%;border-radius:4px;transition:width 0.4s}
+</style>
+</head>
+<body>
+
+<!-- HOME SCREEN -->
+<div id="home" class="screen active">
+  <div class="home-header">
+    <h1>Packing tracker</h1>
+    <p>Canada move — tap a bag to start packing</p>
+  </div>
+  <div class="home-body">
+    <div class="overall-card">
+      <div class="overall-title">Overall progress</div>
+      <div class="overall-stats">
+        <div class="stat"><div class="stat-num" id="ov-packed">0</div><div class="stat-lbl">Packed</div></div>
+        <div class="stat"><div class="stat-num" id="ov-total">0</div><div class="stat-lbl">Total</div></div>
+        <div class="stat"><div class="stat-num" id="ov-pct">0%</div><div class="stat-lbl">Done</div></div>
+      </div>
+      <div class="overall-bar"><div class="overall-fill" id="ov-bar" style="width:0%"></div></div>
+    </div>
+    <div class="bag-card" onclick="openBag('carry')">
+      <div class="bag-top">
+        <div class="bag-icon carry">👜</div>
+        <div class="bag-info">
+          <div class="bag-name carry">Handbag — carry-on</div>
+          <div class="bag-meta">7 kg limit · always with you</div>
+        </div>
+        <div class="bag-chevron">›</div>
+      </div>
+      <div class="bag-progress-row">
+        <span class="bag-progress-label">Items packed</span>
+        <span class="bag-progress-count" id="carry-count">0 / 0</span>
+      </div>
+      <div class="bag-bar"><div class="bag-bar-fill carry" id="carry-bar" style="width:0%"></div></div>
+      <div class="weight-row">
+        <span>Weight packed so far</span>
+        <span id="carry-weight" class="weight-ok">0.00 / 7 kg</span>
+      </div>
+    </div>
+    <div class="bag-card" onclick="openBag('bag1')">
+      <div class="bag-top">
+        <div class="bag-icon bag1">🧳</div>
+        <div class="bag-info">
+          <div class="bag-name bag1">Bag 1 — checked</div>
+          <div class="bag-meta">23 kg limit · clothes & grooming</div>
+        </div>
+        <div class="bag-chevron">›</div>
+      </div>
+      <div class="bag-progress-row">
+        <span class="bag-progress-label">Items packed</span>
+        <span class="bag-progress-count" id="bag1-count">0 / 0</span>
+      </div>
+      <div class="bag-bar"><div class="bag-bar-fill bag1" id="bag1-bar" style="width:0%"></div></div>
+      <div class="weight-row">
+        <span>Weight packed so far</span>
+        <span id="bag1-weight" class="weight-ok">0.00 / 23 kg</span>
+      </div>
+    </div>
+    <div class="bag-card" onclick="openBag('bag2')">
+      <div class="bag-top">
+        <div class="bag-icon bag2">🧳</div>
+        <div class="bag-info">
+          <div class="bag-name bag2">Bag 2 — checked</div>
+          <div class="bag-meta">23 kg limit · kitchen, docs & more</div>
+        </div>
+        <div class="bag-chevron">›</div>
+      </div>
+      <div class="bag-progress-row">
+        <span class="bag-progress-label">Items packed</span>
+        <span class="bag-progress-count" id="bag2-count">0 / 0</span>
+      </div>
+      <div class="bag-bar"><div class="bag-bar-fill bag2" id="bag2-bar" style="width:0%"></div></div>
+      <div class="weight-row">
+        <span>Weight packed so far</span>
+        <span id="bag2-weight" class="weight-ok">0.00 / 23 kg</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL SCREEN -->
+<div id="detail" class="screen">
+  <div class="detail-header" id="detail-header">
+    <button class="back-btn" onclick="goHome()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      All bags
+    </button>
+    <h2 id="detail-title">Bag</h2>
+    <p id="detail-sub"></p>
+    <div class="detail-progress"><div class="detail-progress-fill" id="detail-prog-fill" style="width:0%"></div></div>
+  </div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn" onclick="setFilter('unpacked',this)">To pack</button>
+    <button class="filter-btn" onclick="setFilter('packed',this)">Packed</button>
+  </div>
+  <div class="detail-body">
+    <div class="weight-detail-card">
+      <div class="weight-detail-row">
+        <span class="weight-detail-label">Weight packed</span>
+        <span class="weight-detail-val" id="detail-wt-val">0 kg</span>
+      </div>
+      <div class="weight-detail-bar"><div class="weight-detail-fill" id="detail-wt-bar" style="width:0%"></div></div>
+    </div>
+    <div id="detail-items"></div>
+  </div>
+</div>
+
+<script>
+const BAGS = {
+  carry: {name:'Handbag — carry-on', sub:'7 kg limit · always with you', cls:'carry', limit:7, icon:'👜'},
+  bag1:  {name:'Bag 1 — checked',    sub:'23 kg limit · clothes & grooming', cls:'bag1', limit:23, icon:'🧳'},
+  bag2:  {name:'Bag 2 — checked',    sub:'23 kg limit · kitchen, docs & more', cls:'bag2', limit:23, icon:'🧳'},
+};
+
+const DATA = {
+  carry: [
+    {cat:'Electronics & tech', items:[
+      {id:'c1',  name:'20,000 mAh power bank',           wt:0.45},
+      {id:'c2',  name:'Laptop + charger',                wt:2.20},
+      {id:'c3',  name:'Phone adapter Type-C × 2',        wt:0.10},
+      {id:'c4',  name:'Type-C to Lightning cable × 2',   wt:0.10},
+      {id:'c5',  name:'Type-C to Type-C cable (long)',    wt:0.10},
+      {id:'c6',  name:'Universal travel adapter',         wt:0.25},
+      {id:'c7',  name:'Airpods',                          wt:0.06},
+      {id:'c8',  name:'Hard drive',                       wt:0.15},
+      {id:'c9',  name:'Pen drive',                        wt:0.02},
+      {id:'c10', name:'Phone gimbal',                     wt:0.30},
+      {id:'c11', name:'Camera + charger + lens protector',wt:0.80},
+      {id:'c12', name:'iPad + Apple Pencil',              wt:0.55},
+      {id:'c13', name:'Garmin Watch + charging cable',    wt:0.08},
+      {id:'c14', name:'Apple Watch + charging cable',     wt:0.04},
+      {id:'c15', name:'USB hub',                          wt:0.10},
+    ]},
+    {cat:'Documents — keep on you', items:[
+      {id:'c16', name:'Active passport',                  wt:0.10},
+      {id:'c17', name:'Old passports',                    wt:0.20},
+      {id:'c18', name:'Passport photographs × 30',        wt:0.05},
+      {id:'c19', name:'International driver\'s licence',  wt:0.01},
+      {id:'c20', name:'Port of Entry Letter',             wt:0.02},
+      {id:'c21', name:'PAL',                              wt:0.02},
+      {id:'c22', name:'Letter of Acceptance',             wt:0.02},
+      {id:'c23', name:'Tuition fees receipt',             wt:0.02},
+      {id:'c24', name:'GIC Certificate',                  wt:0.02},
+      {id:'c25', name:'Biometrics invoice',               wt:0.01},
+      {id:'c26', name:'Medical exam invoice',             wt:0.01},
+      {id:'c27', name:'Proof of funds docket',            wt:0.03},
+      {id:'c28', name:'Travel insurance',                 wt:0.02},
+      {id:'c29', name:'Flight tickets',                   wt:0.01},
+      {id:'c30', name:'Steinbach accommodation proof',    wt:0.02},
+      {id:'c31', name:'Regular meds prescription',        wt:0.02},
+      {id:'c32', name:'Eye prescription',                 wt:0.01},
+    ]},
+    {cat:'Everyday valuables', items:[
+      {id:'c33', name:'Wallet',                           wt:0.12},
+      {id:'c34', name:'Document pouch',                   wt:0.15},
+    ]},
+  ],
+  bag1: [
+    {cat:'Eyewear & accessories', items:[
+      {id:'b1_1', name:'Sunglasses — metal frame + cover', wt:0.15},
+      {id:'b1_2', name:'Sunglasses — Ray-Ban + cover',     wt:0.15},
+      {id:'b1_3', name:'CK eyewear + cover',               wt:0.10},
+      {id:'b1_4', name:'Luggage scale',                    wt:0.30},
+      {id:'b1_5', name:'Swiss army knife',                 wt:0.10},
+    ]},
+    {cat:'Stationery', items:[
+      {id:'b1_6', name:'Mechanical pencil',                wt:0.03},
+      {id:'b1_7', name:'Mechanical pencil lead',           wt:0.01},
+      {id:'b1_8', name:'Small pen',                        wt:0.01},
+      {id:'b1_9', name:'Normal pen',                       wt:0.01},
+      {id:'b1_10',name:'Diary',                            wt:0.30},
+    ]},
+    {cat:'Grooming & toiletries', items:[
+      {id:'b1_11',name:'Toothbrush',                       wt:0.04},
+      {id:'b1_12',name:'Toothpaste',                       wt:0.15},
+      {id:'b1_13',name:'Tongue cleaner',                   wt:0.03},
+      {id:'b1_14',name:'Shampoo + conditioner',            wt:0.60},
+      {id:'b1_15',name:'Body wash',                        wt:0.40},
+      {id:'b1_16',name:'Body oil',                         wt:0.30},
+      {id:'b1_17',name:'Face wash',                        wt:0.15},
+      {id:'b1_18',name:'Face cream',                       wt:0.10},
+      {id:'b1_19',name:'Deodorant',                        wt:0.15},
+      {id:'b1_20',name:'Hair serum',                       wt:0.15},
+      {id:'b1_21',name:'Night cream',                      wt:0.10},
+      {id:'b1_22',name:'YSL perfume',                      wt:0.30},
+      {id:'b1_23',name:'Hermes perfume',                   wt:0.30},
+      {id:'b1_24',name:'Sunscreen',                        wt:0.15},
+      {id:'b1_25',name:'Nail clipper',                     wt:0.05},
+      {id:'b1_26',name:'Nail filer',                       wt:0.02},
+      {id:'b1_27',name:'Portable jet spray',               wt:0.20},
+      {id:'b1_28',name:'Comb',                             wt:0.05},
+      {id:'b1_29',name:'Towel',                            wt:0.35},
+      {id:'b1_30',name:'Trimmer',                          wt:0.35},
+      {id:'b1_31',name:'Razor',                            wt:0.08},
+      {id:'b1_32',name:'Razor foam',                       wt:0.25},
+      {id:'b1_33',name:'Nose scissors',                    wt:0.03},
+      {id:'b1_34',name:'Petroleum jelly',                  wt:0.10},
+      {id:'b1_35',name:'Lip balm',                         wt:0.03},
+      {id:'b1_36',name:'Ear buds',                         wt:0.03},
+      {id:'b1_37',name:'Hand sanitiser',                   wt:0.20},
+      {id:'b1_38',name:'Pimple patch',                     wt:0.02},
+    ]},
+    {cat:'Underwear & thermals', items:[
+      {id:'b1_39',name:'Underwear × 10',                   wt:0.50},
+      {id:'b1_40',name:'Thermal set × 2',                  wt:0.80},
+      {id:'b1_41',name:'Thick socks × 6 pairs',            wt:0.60},
+    ]},
+    {cat:'T-shirts (round neck)', items:[
+      {id:'b1_42',name:'Dark gray plain',                  wt:0.20},
+      {id:'b1_43',name:'Rust plain',                       wt:0.20},
+      {id:'b1_44',name:'Maroon plain',                     wt:0.20},
+      {id:'b1_45',name:'Black plain',                      wt:0.20},
+      {id:'b1_46',name:'Brown plain',                      wt:0.20},
+      {id:'b1_47',name:'White plain',                      wt:0.20},
+      {id:'b1_48',name:'Dark green plain',                 wt:0.20},
+      {id:'b1_49',name:'F1 McLaren black (printed)',       wt:0.20},
+      {id:'b1_50',name:'Gray Uniqlo',                      wt:0.20},
+      {id:'b1_51',name:'Gray Calvin Klein',                wt:0.20},
+      {id:'b1_52',name:'LBWK black',                       wt:0.20},
+      {id:'b1_53',name:'Uniqlo red',                       wt:0.20},
+      {id:'b1_54',name:'Uniqlo green',                     wt:0.20},
+      {id:'b1_55',name:'Under Armour black',               wt:0.20},
+    ]},
+    {cat:'T-shirts (collar / polo)', items:[
+      {id:'b1_56',name:'Navy blue',                        wt:0.25},
+      {id:'b1_57',name:'Light gray',                       wt:0.25},
+      {id:'b1_58',name:'Teal CK',                          wt:0.25},
+    ]},
+    {cat:'Shirts', items:[
+      {id:'b1_59',name:'Navy blue plain',                  wt:0.30},
+      {id:'b1_60',name:'White plain',                      wt:0.30},
+      {id:'b1_61',name:'Black plain',                      wt:0.30},
+      {id:'b1_62',name:'Red checks',                       wt:0.30},
+      {id:'b1_63',name:'Rust plain',                       wt:0.30},
+      {id:'b1_64',name:'Maroon overshirt',                 wt:0.35},
+      {id:'b1_65',name:'Beige overshirt',                  wt:0.35},
+    ]},
+    {cat:'Sweatshirts & jackets', items:[
+      {id:'b1_66',name:'Maroon sweatshirt',                wt:0.55},
+      {id:'b1_67',name:'Beige sweatshirt',                 wt:0.55},
+      {id:'b1_68',name:'Brown sweatshirt',                 wt:0.55},
+      {id:'b1_69',name:'Rust sweatshirt',                  wt:0.55},
+      {id:'b1_70',name:'Blue stripes sweatshirt',          wt:0.55},
+      {id:'b1_71',name:'Gray zipper',                      wt:0.60},
+      {id:'b1_72',name:'Brown jacket',                     wt:0.80},
+    ]},
+    {cat:'Jeans & pants', items:[
+      {id:'b1_73',name:'Beige jeans',                      wt:0.70},
+      {id:'b1_74',name:'Blue jeans',                       wt:0.70},
+      {id:'b1_75',name:'Khaki Snitch chino',               wt:0.50},
+      {id:'b1_76',name:'Beige Tommy Bahama chino',         wt:0.50},
+      {id:'b1_77',name:'Dark gray chino',                  wt:0.50},
+      {id:'b1_78',name:'Black jeans',                      wt:0.70},
+    ]},
+  ],
+  bag2: [
+    {cat:'Eyewear — extras', items:[
+      {id:'b2_1', name:'Tom Ford eyewear',                 wt:0.10},
+      {id:'b2_2', name:'Coco Leni eyewear + cover',        wt:0.10},
+      {id:'b2_3', name:'Running sunglasses',               wt:0.08},
+      {id:'b2_4', name:'Casio watch',                      wt:0.07},
+      {id:'b2_5', name:'Fossil watch',                     wt:0.10},
+      {id:'b2_6', name:'Anti-fog spray for eyeglasses',    wt:0.08},
+    ]},
+    {cat:'Documents — originals file', items:[
+      {id:'b2_7', name:'Documents file folder (A4)',        wt:0.30},
+      {id:'b2_8', name:'10th marksheet',                   wt:0.05},
+      {id:'b2_9', name:'12th marksheet',                   wt:0.05},
+      {id:'b2_10',name:'B.Arch degree',                    wt:0.05},
+      {id:'b2_11',name:'Transcript',                       wt:0.05},
+      {id:'b2_12',name:'Baptism certificate',              wt:0.03},
+      {id:'b2_13',name:'First Communion certificate',      wt:0.03},
+      {id:'b2_14',name:'Confirmation certificate',         wt:0.03},
+      {id:'b2_15',name:'Birth certificate',                wt:0.03},
+      {id:'b2_16',name:'Hair treatment prescription',      wt:0.01},
+    ]},
+    {cat:'Stationery', items:[
+      {id:'b2_17',name:'Clear folders',                    wt:0.10},
+    ]},
+    {cat:'Medicines & vitamins', items:[
+      {id:'b2_18',name:'Antacid',                          wt:0.10},
+      {id:'b2_19',name:'Pain killers',                     wt:0.10},
+      {id:'b2_20',name:'Band-aid',                         wt:0.05},
+      {id:'b2_21',name:'Cold & flu meds',                  wt:0.10},
+      {id:'b2_22',name:'Nasal spray',                      wt:0.08},
+      {id:'b2_23',name:'Multi vitamins',                   wt:0.20},
+      {id:'b2_24',name:'Vitamin D3',                       wt:0.10},
+      {id:'b2_25',name:'Vitamin B12',                      wt:0.10},
+      {id:'b2_26',name:'Cetirizine',                       wt:0.05},
+    ]},
+    {cat:'Kitchen & cookware', items:[
+      {id:'b2_27',name:'Cooker + spare whistle & gasket',  wt:1.50},
+      {id:'b2_28',name:'Non-stick pan (medium)',           wt:0.80},
+      {id:'b2_29',name:'Non-stick pan (small)',            wt:0.50},
+      {id:'b2_30',name:'Tea / milk pan',                   wt:0.40},
+      {id:'b2_31',name:'Frother machine + attachments',    wt:0.50},
+      {id:'b2_32',name:'Tea filter / garni',               wt:0.05},
+      {id:'b2_33',name:'Plastic chamcha + ladle',          wt:0.15},
+      {id:'b2_34',name:'Tongs / sansi',                    wt:0.15},
+      {id:'b2_35',name:'Masala organiser',                 wt:0.30},
+      {id:'b2_36',name:'Columbia mug',                     wt:0.40},
+      {id:'b2_37',name:'Kathmandu water bottle',           wt:0.35},
+    ]},
+    {cat:'Masalas & food', items:[
+      {id:'b2_38',name:'Chai masala & chai patti',         wt:0.30},
+      {id:'b2_39',name:'Oregano & chilli flakes',          wt:0.10},
+      {id:'b2_40',name:'Hing, ajwain, kalonji',            wt:0.15},
+      {id:'b2_41',name:'Kashmiri red chilli powder',       wt:0.20},
+      {id:'b2_42',name:'Ready-to-eat meals + noodles',     wt:1.50},
+      {id:'b2_43',name:'Instant khichdi mix',              wt:0.50},
+    ]},
+  ],
+};
+
+const LIMITS = {carry:7, bag1:23, bag2:23};
+const COLORS = {carry:'#1D3557', bag1:'#2d6a4f', bag2:'#b5600d'};
+
+let packed = {};
+let currentBag = null;
+let currentFilter = 'all';
+
+async function loadState() {
+  try {
+    const r = await window.storage.get('packed_state');
+    if (r && r.value) packed = JSON.parse(r.value);
+  } catch(e) { packed = {}; }
+}
+
+async function saveState() {
+  try { await window.storage.set('packed_state', JSON.stringify(packed)); } catch(e) {}
+}
+
+function allItems(bagKey) {
+  return DATA[bagKey].flatMap(cat => cat.items);
+}
+
+function packedWeight(bagKey) {
+  return allItems(bagKey).filter(i => packed[i.id]).reduce((s,i) => s + i.wt, 0);
+}
+
+function totalWeight(bagKey) {
+  return allItems(bagKey).reduce((s,i) => s + i.wt, 0);
+}
+
+function updateHome() {
+  let totalAll = 0, packedAll = 0;
+  ['carry','bag1','bag2'].forEach(b => {
+    const items = allItems(b);
+    const p = items.filter(i => packed[i.id]).length;
+    const t = items.length;
+    const pw = packedWeight(b);
+    const limit = LIMITS[b];
+    totalAll += t; packedAll += p;
+    const pct = t ? Math.round(p/t*100) : 0;
+    document.getElementById(b+'-count').textContent = p+' / '+t;
+    document.getElementById(b+'-bar').style.width = pct+'%';
+    const wEl = document.getElementById(b+'-weight');
+    wEl.textContent = pw.toFixed(2)+' / '+limit+' kg';
+    wEl.className = pw > limit ? 'weight-warn' : 'weight-ok';
+  });
+  const pct = totalAll ? Math.round(packedAll/totalAll*100) : 0;
+  document.getElementById('ov-packed').textContent = packedAll;
+  document.getElementById('ov-total').textContent = totalAll;
+  document.getElementById('ov-pct').textContent = pct+'%';
+  document.getElementById('ov-bar').style.width = pct+'%';
+}
+
+function openBag(bagKey) {
+  currentBag = bagKey;
+  currentFilter = 'all';
+  const bag = BAGS[bagKey];
+  const hdr = document.getElementById('detail-header');
+  hdr.className = 'detail-header '+bag.cls;
+  document.getElementById('detail-title').textContent = bag.name;
+  document.getElementById('detail-sub').textContent = bag.sub;
+  document.querySelectorAll('.filter-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+  document.getElementById('detail').querySelector('.weight-detail-fill').style.background = COLORS[bagKey];
+  renderDetail();
+  document.getElementById('home').classList.remove('active');
+  document.getElementById('detail').classList.add('active');
+  document.getElementById('detail').scrollTop = 0;
+  window.scrollTo(0,0);
+}
+
+function goHome() {
+  document.getElementById('detail').classList.remove('active');
+  document.getElementById('home').classList.add('active');
+  updateHome();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDetail();
+}
+
+function renderDetail() {
+  const bagKey = currentBag;
+  const bag = BAGS[bagKey];
+  const limit = LIMITS[bagKey];
+  const pw = packedWeight(bagKey);
+  const items = allItems(bagKey);
+  const p = items.filter(i => packed[i.id]).length;
+  const pct = items.length ? Math.round(p/items.length*100) : 0;
+  const wpct = Math.min(100, Math.round(pw/limit*100));
+
+  document.getElementById('detail-prog-fill').style.width = pct+'%';
+  document.getElementById('detail-wt-val').textContent = pw.toFixed(2)+' / '+limit+' kg';
+  document.getElementById('detail-wt-bar').style.width = wpct+'%';
+
+  const container = document.getElementById('detail-items');
+  container.innerHTML = '';
+
+  let anyVisible = false;
+  DATA[bagKey].forEach(catObj => {
+    const filtered = catObj.items.filter(item => {
+      if (currentFilter === 'packed') return !!packed[item.id];
+      if (currentFilter === 'unpacked') return !packed[item.id];
+      return true;
+    });
+    if (!filtered.length) return;
+    anyVisible = true;
+
+    const sec = document.createElement('div');
+    sec.className = 'cat-section';
+    const packedInCat = catObj.items.filter(i => packed[i.id]).length;
+    sec.innerHTML = `<div class="cat-header"><span class="cat-name">${catObj.cat}</span><span class="cat-count">${packedInCat}/${catObj.items.length}</span></div><div class="cat-items" id="cat-${catObj.cat.replace(/\s+/g,'_')}"></div>`;
+    container.appendChild(sec);
+
+    const catItems = sec.querySelector('.cat-items');
+    filtered.forEach(item => {
+      const isPacked = !!packed[item.id];
+      const row = document.createElement('div');
+      row.className = 'item-row' + (isPacked ? ' packed' : '');
+      row.innerHTML = `
+        <div class="item-text">
+          <div class="item-name">${item.name}</div>
+          <div class="item-weight">${item.wt.toFixed(2)} kg</div>
+        </div>
+        <div class="check-btn ${isPacked ? 'checked' : ''}" onclick="toggleItem('${item.id}',event)">
+          <svg class="check-icon" viewBox="0 0 14 14" fill="none">
+            <polyline points="2,7 5.5,10.5 12,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>`;
+      catItems.appendChild(row);
+    });
+  });
+
+  if (!anyVisible) {
+    container.innerHTML = '<div class="empty-state">Nothing here yet</div>';
+  }
+}
+
+async function toggleItem(id, e) {
+  e.stopPropagation();
+  packed[id] = !packed[id];
+  await saveState();
+  renderDetail();
+}
+
+(async () => {
+  await loadState();
+  updateHome();
+})();
+</script>
+</body>
+</html>
